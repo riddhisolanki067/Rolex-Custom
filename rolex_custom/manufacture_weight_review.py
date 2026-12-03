@@ -6,15 +6,17 @@ from frappe import _
 from frappe.utils import flt
 
 
-def summarize(doc):
+def summarize(doc, *, bright_codes=None, precision=None):
 	items = doc.get("items") or []
-	item_codes = {row.item_code for row in items if row.item_code and row.t_warehouse}
-	bright_codes = set(
-		frappe.get_all(
-			"Item", filters={"name": ["in", list(item_codes)], "item_group": "Bright Bar"}, pluck="name"
-		)
-	) if item_codes else set()
-	precision = items[0].precision("transfer_qty") if items else 3
+	if bright_codes is None:
+		item_codes = {row.item_code for row in items if row.item_code and row.t_warehouse}
+		bright_codes = set(
+			frappe.get_all(
+				"Item", filters={"name": ["in", list(item_codes)], "item_group": "Bright Bar"}, pluck="name"
+			)
+		) if item_codes else set()
+	if precision is None:
+		precision = items[0].precision("transfer_qty") if items else 3
 	totals = defaultdict(lambda: defaultdict(Decimal))
 	for row in items:
 		qty = Decimal(str(flt(row.transfer_qty, precision)))

@@ -1,0 +1,15 @@
+{
+ "doctype": "Report",
+ "name": "Bright Bar Quantity Difference",
+ "report_name": "Bright Bar Quantity Difference",
+ "module": "Rolex Custom",
+ "ref_doctype": "Stock Entry",
+ "report_type": "Script Report",
+ "is_standard": "Yes",
+ "disabled": 0,
+ "add_total_row": 0,
+ "roles": [
+  {"role": "Stock User"},
+  {"role": "Stock Manager"}
+ ]
+}
