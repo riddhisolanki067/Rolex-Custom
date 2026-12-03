@@ -166,9 +166,6 @@ doc_events = {
 # Hook on document methods and events
 
 # doc_events = {
-	"Stock Entry": {
-		"before_submit": "rolex_custom.manufacture_weight_review.validate_bright_bar_submission",
-	},
 # 	"*": {
 # 		"on_update": "method",
 # 		"on_cancel": "method",
