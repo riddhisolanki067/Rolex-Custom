@@ -9,6 +9,7 @@ def execute(filters=None):
 	filters = frappe._dict(filters or {})
 	columns = [
 		{"label": _("Stock Entry Number"), "fieldname": "stock_entry", "fieldtype": "Link", "options": "Stock Entry", "width": 200},
+		{"label": _("Stock Entry Date"), "fieldname": "posting_date", "fieldtype": "Date", "width": 130},
 		{"label": _("Input Value"), "fieldname": "input_value", "fieldtype": "Currency", "options": "currency", "width": 145},
 		{"label": _("Output Value"), "fieldname": "output_value", "fieldtype": "Currency", "options": "currency", "width": 145},
 		{"label": _("Net Difference"), "fieldname": "difference", "fieldtype": "Currency", "options": "currency", "width": 145},
@@ -33,7 +34,7 @@ def execute(filters=None):
 				"docstatus": 1,
 				"purpose": "Manufacture",
 			},
-			fields=["name", "total_outgoing_value", "total_incoming_value"],
+			fields=["name", "posting_date", "total_outgoing_value", "total_incoming_value"],
 			order_by="posting_date desc, name desc",
 			start=start,
 			page_length=page_size,
@@ -45,6 +46,7 @@ def execute(filters=None):
 			if difference:
 				results.append({
 					"stock_entry": entry.name,
+					"posting_date": entry.posting_date,
 					"input_value": input_value,
 					"output_value": output_value,
 					"difference": float(difference),
