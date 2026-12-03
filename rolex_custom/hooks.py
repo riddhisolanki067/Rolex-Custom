@@ -50,6 +50,7 @@ app_include_js = ["general_ledger_outstanding.bundle.js"]
 
 # include js in doctype views
 doctype_js = {"GSTR-1" : "public/js/GSTR.js", "Sales Invoice": "public/js/sales_invoice.js", "Subcontracting Receipt": "public/js/subcontracting_receipt.js"}
+doctype_js["Stock Entry"] = "public/js/manufacture_weight_review.js"
 
 # Exclude DC-closed Job DCs from India Compliance's "Fetch Original Document
 # Reference" on Subcontracting Receipt (wraps IC's method, post-filters its result).
@@ -60,6 +61,9 @@ override_whitelisted_methods = {
 # Populate GST fields on sales Payment Entries server-side so India Compliance's
 # async client-side fetch can't dirty the form right after Save.
 doc_events = {
+	"Stock Entry": {
+		"before_submit": "rolex_custom.manufacture_weight_review.validate_bright_bar_submission",
+	},
 	"Payment Entry": {
 		"validate": "rolex_custom.overrides.payment_entry.set_sales_gst_details",
 	},
@@ -162,6 +166,9 @@ doc_events = {
 # Hook on document methods and events
 
 # doc_events = {
+	"Stock Entry": {
+		"before_submit": "rolex_custom.manufacture_weight_review.validate_bright_bar_submission",
+	},
 # 	"*": {
 # 		"on_update": "method",
 # 		"on_cancel": "method",
