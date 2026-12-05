@@ -19,6 +19,8 @@ class Flags(dict):
 def load_module(frappe):
     naming = ModuleType("frappe.model.naming")
     naming.getseries = frappe.getseries
+    renaming = ModuleType("frappe.model.rename_doc")
+    renaming.rename_doc = frappe.rename_doc
     utils = ModuleType("frappe.utils")
     utils.getdate = lambda value: datetime.fromisoformat(value).date()
     utils.get_datetime = datetime.fromisoformat
@@ -27,6 +29,7 @@ def load_module(frappe):
     path = Path(__file__).with_name("proprietorship_invoice_numbering.py")
     spec = importlib.util.spec_from_file_location("numbering_under_test", path)
     module = importlib.util.module_from_spec(spec)
+    modules["frappe.model.rename_doc"] = renaming
     with patch.dict(sys.modules, modules):
         spec.loader.exec_module(module)
         yield module

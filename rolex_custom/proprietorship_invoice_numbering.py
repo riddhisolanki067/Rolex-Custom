@@ -5,6 +5,7 @@ import re
 
 import frappe
 from frappe.model.naming import getseries
+from frappe.model.rename_doc import rename_doc
 from frappe.utils import cint, getdate, get_datetime
 
 COMPANY = "ROLEX-INDIA(PROP)"
@@ -53,6 +54,22 @@ class ProprietorshipInvoiceNumbering:
         # Use the standard write/submit permission checks before moving the draft.
         self.check_permission("write")
         self.check_permission("submit")
+        posting_date = getdate(self.posting_date)
+        if not FY_START <= posting_date < FY_END:
+            frappe.throw("This proprietorship numbering is configured only for FY 2026Ã¢â‚¬â€œ27.")
+        is_credit = cint(self.is_return) or self.get("custom_type") == "Credit Note"
+        prefix = "26-27CR" if is_credit else "26-27Rolex"
+        # Serialize both paths before locking a draft. Renaming rewrites
+        # links and may have to lock rows belonging to another invoice.
+        normal_prefix = "26-27Rolex"
+        normal = frappe.db.get_value("Series", normal_prefix, "current", order_by="name", for_update=True)
+        if normal is None or normal < COUNTERS[normal_prefix]:
+            frappe.throw(f"The invoice counter for {normal_prefix} is not initialized.")
+        if is_credit:
+            current = frappe.db.get_value("Series", prefix, "current", order_by="name", for_update=True)
+            if current is None or current < COUNTERS[prefix]:
+                frappe.throw(f"The invoice counter for {prefix} is not initialized.")
+
         draft_name = self.name
         draft = frappe.get_doc(DOCTYPE, draft_name, for_update=True)
         if draft.company != COMPANY or draft.docstatus != 0:
@@ -60,21 +77,12 @@ class ProprietorshipInvoiceNumbering:
         if get_datetime(self.modified) != get_datetime(draft.modified):
             frappe.throw("This draft was changed. Reload it before submitting.", frappe.TimestampMismatchError)
 
-        posting_date = getdate(self.posting_date)
-        if not FY_START <= posting_date < FY_END:
-            frappe.throw("This proprietorship numbering is configured only for FY 2026Ã¢â‚¬â€œ27.")
-        is_credit = cint(self.is_return) or self.get("custom_type") == "Credit Note"
-        prefix = "26-27CR" if is_credit else "26-27Rolex"
-        current = frappe.db.get_value("Series", prefix, "current", order_by="name", for_update=True)
-        if current is None or current < COUNTERS[prefix]:
-            frappe.throw(f"The invoice counter for {prefix} is not initialized.")
-
         savepoint = "prop_invoice_" + frappe.generate_hash(length=12)
         frappe.db.savepoint(savepoint)
         try:
             final_name = prefix + getseries(prefix, 1)
             draft.flags.prop_invoice_authorization = _AUTHORIZATION
-            renamed = frappe.rename_doc(
+            renamed = rename_doc(
                 doc=draft,
                 new=final_name,
                 force=True,
