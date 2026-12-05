@@ -286,3 +286,9 @@ doc_events.setdefault("Sales Invoice", {}).update({
     "before_submit": "rolex_custom.proprietorship_invoice_numbering.guard_submission",
     "before_rename": "rolex_custom.proprietorship_invoice_numbering.guard_rename",
 })
+
+# Retry a pre-write numbering conflict only at the standard submission RPC boundaries.
+override_whitelisted_methods.update({
+    "frappe.desk.form.save.savedocs": "rolex_custom.proprietorship_invoice_rpc.savedocs",
+    "frappe.client.submit": "rolex_custom.proprietorship_invoice_rpc.submit",
+})

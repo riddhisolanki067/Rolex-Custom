@@ -61,17 +61,22 @@ class ProprietorshipInvoiceNumbering:
         prefix = "26-27CR" if is_credit else "26-27Rolex"
         # Serialize both paths before locking a draft. Renaming rewrites
         # links and may have to lock rows belonging to another invoice.
-        normal_prefix = "26-27Rolex"
-        normal = frappe.db.get_value("Series", normal_prefix, "current", order_by="name", for_update=True)
-        if normal is None or normal < COUNTERS[normal_prefix]:
-            frappe.throw(f"The invoice counter for {normal_prefix} is not initialized.")
-        if is_credit:
-            current = frappe.db.get_value("Series", prefix, "current", order_by="name", for_update=True)
-            if current is None or current < COUNTERS[prefix]:
-                frappe.throw(f"The invoice counter for {prefix} is not initialized.")
+        try:
+            normal_prefix = "26-27Rolex"
+            normal = frappe.db.get_value("Series", normal_prefix, "current", order_by="name", for_update=True)
+            if normal is None or normal < COUNTERS[normal_prefix]:
+                frappe.throw(f"The invoice counter for {normal_prefix} is not initialized.")
+            if is_credit:
+                current = frappe.db.get_value("Series", prefix, "current", order_by="name", for_update=True)
+                if current is None or current < COUNTERS[prefix]:
+                    frappe.throw(f"The invoice counter for {prefix} is not initialized.")
 
-        draft_name = self.name
-        draft = frappe.get_doc(DOCTYPE, draft_name, for_update=True)
+            draft_name = self.name
+            draft = frappe.get_doc(DOCTYPE, draft_name, for_update=True)
+        except frappe.QueryDeadlockError as exc:
+            # This boundary has not allocated a number or run any posting hooks.
+            exc.prop_invoice_prewrite_conflict = True
+            raise
         if draft.company != COMPANY or draft.docstatus != 0:
             frappe.throw("Only a saved draft for this company can be numbered.")
         if get_datetime(self.modified) != get_datetime(draft.modified):
@@ -99,6 +104,12 @@ class ProprietorshipInvoiceNumbering:
             self.modified = frappe.db.get_value(DOCTYPE, final_name, "modified")
             self.flags.prop_invoice_authorization = _AUTHORIZATION
             return super()._save(ignore_permissions, ignore_version)
+        except frappe.QueryDeadlockError:
+            # MariaDB can have discarded the savepoint along with the transaction.
+            # Request or job error handling owns the full rollback.
+            self.name = draft_name
+            self.modified = draft.modified
+            raise
         except Exception:
             frappe.db.rollback(save_point=savepoint)
             self.name = draft_name

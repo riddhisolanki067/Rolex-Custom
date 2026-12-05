@@ -43,6 +43,7 @@ class FakeFrappe(ModuleType):
         self.counters = {"26-27Rolex": 72, "26-27CR": 2}
         self.savepoints = {}
         self.TimestampMismatchError = ValueError
+        self.QueryDeadlockError = type("QueryDeadlockError", (Exception,), {})
 
     def generate_hash(self, length):
         return "x" * length
