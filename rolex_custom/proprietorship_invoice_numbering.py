@@ -20,7 +20,7 @@ FINAL_PATTERN = re.compile(r"(?:26-27Rolex|26-27CR)[0-9]+", re.IGNORECASE)
 def initialize_counters():
     """Run explicitly before activation. Never lower an existing counter."""
     for prefix, floor in COUNTERS.items():
-        current = frappe.db.get_value("Series", prefix, "current", for_update=True)
+        current = frappe.db.get_value("Series", prefix, "current", order_by="name", for_update=True)
         highest = floor
         for name, company in frappe.get_all(
             DOCTYPE, filters={"name": ["like", prefix + "%"]}, fields=["name", "company"], as_list=True
@@ -65,7 +65,7 @@ class ProprietorshipInvoiceNumbering:
             frappe.throw("This proprietorship numbering is configured only for FY 2026Ã¢â‚¬â€œ27.")
         is_credit = cint(self.is_return) or self.get("custom_type") == "Credit Note"
         prefix = "26-27CR" if is_credit else "26-27Rolex"
-        current = frappe.db.get_value("Series", prefix, "current", for_update=True)
+        current = frappe.db.get_value("Series", prefix, "current", order_by="name", for_update=True)
         if current is None or current < COUNTERS[prefix]:
             frappe.throw(f"The invoice counter for {prefix} is not initialized.")
 
