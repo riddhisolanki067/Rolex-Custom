@@ -275,3 +275,14 @@ doc_events = {
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+# FY 2026–27 proprietorship numbering. The mixin passes other companies through.
+extend_doctype_class = {
+    "Sales Invoice": ["rolex_custom.proprietorship_invoice_numbering.ProprietorshipInvoiceNumbering"],
+}
+
+doc_events.setdefault("Sales Invoice", {}).update({
+    "validate": "rolex_custom.proprietorship_invoice_numbering.validate_company",
+    "before_submit": "rolex_custom.proprietorship_invoice_numbering.guard_submission",
+    "before_rename": "rolex_custom.proprietorship_invoice_numbering.guard_rename",
+})
