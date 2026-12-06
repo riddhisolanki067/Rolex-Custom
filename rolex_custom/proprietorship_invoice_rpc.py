@@ -4,19 +4,25 @@ import frappe
 from frappe.client import submit as native_submit
 from frappe.desk.form.save import savedocs as native_savedocs
 
-from rolex_custom.proprietorship_invoice_numbering import COMPANY, DOCTYPE, DRAFT_PREFIX
+from rolex_custom.proprietorship_invoice_numbering import COMPANY, DRAFT_PREFIX as SALES_DRAFT_PREFIX
+
+from rolex_custom.proprietorship_purchase_numbering import DRAFT_PREFIX as PURCHASE_DRAFT_PREFIX
 
 MAX_ATTEMPTS = 3
+DRAFT_PREFIXES = {
+    "Sales Invoice": SALES_DRAFT_PREFIX,
+    "Purchase Invoice": PURCHASE_DRAFT_PREFIX,
+}
 
 
 def _submit_with_retry(handler, doc, *args):
     payload = frappe.parse_json(doc) if isinstance(doc, str) else doc
+    draft_prefix = DRAFT_PREFIXES.get(payload.get("doctype")) if isinstance(payload, dict) else None
     if not (
-        isinstance(payload, dict)
-        and payload.get("doctype") == DOCTYPE
+        draft_prefix
         and payload.get("company") == COMPANY
         and isinstance(payload.get("name"), str)
-        and payload["name"].startswith(DRAFT_PREFIX)
+        and payload["name"].startswith(draft_prefix)
         and getattr(frappe.local, "request", None) is not None
     ):
         return handler(doc, *args)

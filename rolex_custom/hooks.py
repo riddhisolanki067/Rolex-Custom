@@ -292,3 +292,14 @@ override_whitelisted_methods.update({
     "frappe.desk.form.save.savedocs": "rolex_custom.proprietorship_invoice_rpc.savedocs",
     "frappe.client.submit": "rolex_custom.proprietorship_invoice_rpc.submit",
 })
+
+
+extend_doctype_class["Purchase Invoice"] = [
+    "rolex_custom.proprietorship_purchase_numbering.ProprietorshipPurchaseNumbering",
+]
+doc_events.setdefault("Purchase Invoice", {}).update({
+    "validate": "rolex_custom.proprietorship_purchase_numbering.validate_company",
+    "before_submit": "rolex_custom.proprietorship_purchase_numbering.guard_submission",
+    "before_rename": "rolex_custom.proprietorship_purchase_numbering.guard_rename",
+    "on_trash": "rolex_custom.proprietorship_purchase_numbering.protect_issued_number",
+})
