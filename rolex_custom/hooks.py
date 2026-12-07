@@ -51,6 +51,9 @@ app_include_js = ["general_ledger_outstanding.bundle.js"]
 # include js in doctype views
 doctype_js = {"GSTR-1" : "public/js/GSTR.js", "Sales Invoice": "public/js/sales_invoice.js", "Subcontracting Receipt": "public/js/subcontracting_receipt.js"}
 doctype_js["Stock Entry"] = "public/js/manufacture_weight_review.js"
+_proprietor_invoice_series_js = "public/js/proprietorship_invoice_series.js"
+doctype_js["Sales Invoice"] = [doctype_js["Sales Invoice"], _proprietor_invoice_series_js]
+doctype_js["Purchase Invoice"] = _proprietor_invoice_series_js
 
 # Exclude DC-closed Job DCs from India Compliance's "Fetch Original Document
 # Reference" on Subcontracting Receipt (wraps IC's method, post-filters its result).
