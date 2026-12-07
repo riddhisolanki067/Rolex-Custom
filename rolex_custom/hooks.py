@@ -303,3 +303,16 @@ doc_events.setdefault("Purchase Invoice", {}).update({
     "before_rename": "rolex_custom.proprietorship_purchase_numbering.guard_rename",
     "on_trash": "rolex_custom.proprietorship_purchase_numbering.protect_issued_number",
 })
+
+
+# Restrict only the proprietor operator's changes to India Compliance GST logs.
+has_permission = {
+    "e-Invoice Log": "rolex_custom.proprietorship_gst_logs.has_permission",
+    "e-Waybill Log": "rolex_custom.proprietorship_gst_logs.has_permission",
+}
+for _gst_log_doctype in has_permission:
+    doc_events.setdefault(_gst_log_doctype, {}).update({
+        "before_save": "rolex_custom.proprietorship_gst_logs.guard_change",
+        "before_change": "rolex_custom.proprietorship_gst_logs.guard_change",
+        "on_trash": "rolex_custom.proprietorship_gst_logs.guard_change",
+    })
