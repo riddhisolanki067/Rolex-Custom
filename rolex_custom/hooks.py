@@ -308,14 +308,18 @@ doc_events.setdefault("Purchase Invoice", {}).update({
 })
 
 
-# Restrict only the proprietor operator's changes to India Compliance GST logs.
+# Apply targeted proprietor and partnership user rules to GST logs.
 has_permission = {
     "e-Invoice Log": "rolex_custom.proprietorship_gst_logs.has_permission",
     "e-Waybill Log": "rolex_custom.proprietorship_gst_logs.has_permission",
 }
+permission_query_conditions = dict.fromkeys(
+    has_permission, "rolex_custom.proprietorship_gst_logs.get_permission_query_conditions"
+)
 for _gst_log_doctype in has_permission:
     doc_events.setdefault(_gst_log_doctype, {}).update({
         "before_save": "rolex_custom.proprietorship_gst_logs.guard_change",
         "before_change": "rolex_custom.proprietorship_gst_logs.guard_change",
         "on_trash": "rolex_custom.proprietorship_gst_logs.guard_change",
+        "validate_share": "rolex_custom.proprietorship_gst_logs.guard_share",
     })

@@ -45,3 +45,39 @@ class TestProprietorshipGSTLogs(TestCase):
         with patch.object(guard.frappe, "session", frappe._dict(user=guard.OPERATOR)):
             with self.assertRaises(frappe.PermissionError):
                 guard.guard_change(self.log(), "before_change")
+
+    def test_restricted_users_cannot_read_proprietor_gst_logs(self):
+        self.get_value.return_value = guard.COMPANY
+        for user in guard.PARTNERSHIP_USERS:
+            for log_type in ("e-Invoice Log", "e-Waybill Log"):
+                with self.subTest(user=user, log_type=log_type):
+                    with self.assertRaises(frappe.PermissionError):
+                        guard.has_permission(self.log(log_type, "Purchase Invoice"), "read", user=user)
+
+    def test_restricted_users_keep_partnership_gst_log_access(self):
+        self.get_value.return_value = "Rolex India"
+        for user in guard.PARTNERSHIP_USERS:
+            with self.subTest(user=user):
+                self.assertTrue(guard.has_permission(self.log(), "read", user=user))
+
+    def test_other_users_do_not_get_a_gst_log_list_filter(self):
+        self.assertEqual(
+            guard.get_permission_query_conditions(user=guard.OPERATOR, doctype="e-Invoice Log"), ""
+        )
+
+    def test_disallow_proprietor_log_shares_that_reach_restricted_users(self):
+        self.get_value.return_value = guard.COMPANY
+        for user in guard.PARTNERSHIP_USERS:
+            with self.subTest(user=user):
+                with self.assertRaises(frappe.PermissionError):
+                    guard.guard_share(self.log(), "validate_share", frappe._dict(read=1, everyone=0, user=user))
+        with self.assertRaises(frappe.PermissionError):
+            guard.guard_share(self.log(), "validate_share", frappe._dict(read=1, everyone=1, user=None))
+
+    def test_preserve_other_shares_and_allow_revocation(self):
+        user = next(iter(guard.PARTNERSHIP_USERS))
+        self.get_value.return_value = "Rolex India"
+        guard.guard_share(self.log(), "validate_share", frappe._dict(read=1, everyone=1, user=None))
+        self.get_value.return_value = guard.COMPANY
+        guard.guard_share(self.log(), "validate_share", frappe._dict(read=1, everyone=0, user=guard.OPERATOR))
+        guard.guard_share(self.log(), "validate_share", frappe._dict(read=0, everyone=0, user=user))
